@@ -163,7 +163,7 @@ public class TextInputRenderer : KompotComponentRenderer<TextInputComponent> {
                 },
             keyboardOptions =
                 if (maskTransformation != null) {
-                    KeyboardOptions(keyboardType = KeyboardType.Number)
+                    DigitsKeyboard
                 } else {
                     KeyboardOptions.Default
                 },
@@ -280,7 +280,7 @@ public class AmountInputRenderer : KompotComponentRenderer<AmountInputComponent>
                         )
                     }
                 },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            keyboardOptions = DigitsKeyboard,
             modifier =
                 component.modifiers.toComposeModifier().fillMaxWidth().onFocusChanged { focusState ->
                     if (wasFocused && !focusState.isFocused) {
@@ -617,3 +617,12 @@ private fun outlinedColorsFor(surface: KompotSurface): TextFieldColors {
 }
 
 private fun Color.orElse(fallback: Color): Color = if (this == Color.Unspecified) fallback else this
+
+/**
+ * The keyboard for the fields that take digits only: a mask and an amount.
+ *
+ * `Decimal`, not `Number`: Compose on the web maps `Number` to `inputmode="number"`, a value HTML
+ * does not define, and Safari on iOS ignores it and opens the letter keyboard. `Decimal` becomes
+ * `inputmode="decimal"`; its separator key types nothing here, since both fields keep digits only.
+ */
+private val DigitsKeyboard = KeyboardOptions(keyboardType = KeyboardType.Decimal)
