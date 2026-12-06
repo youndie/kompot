@@ -40,8 +40,8 @@ module, and an unknown type degrades to a placeholder instead of taking the scre
 - **it degrades rather than breaks** — an unknown component, an unknown action or a malformed theme
   token costs a widget or some styling, never the screen.
 
-[**youndie.github.io/kompot**](https://youndie.github.io/kompot/) shows the last point live: a body
-on the left, the screen on the right, and a switch to "a client released earlier" — a component it
+[**youndie.github.io/kompot**](https://youndie.github.io/kompot/) shows the last point live: pick an
+example, read its body as a tree or as JSON, and switch the client to an "Older" one — a component it
 has never heard of leaves a hole while the rest of the screen stays.
 
 ### 🔌 Installation

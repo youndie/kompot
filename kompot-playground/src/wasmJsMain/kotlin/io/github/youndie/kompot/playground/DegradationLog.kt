@@ -2,14 +2,16 @@ package io.github.youndie.kompot.playground
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import io.github.youndie.kompot.KompotDegradationKind
@@ -62,46 +64,81 @@ public class DegradationLog {
     }
 }
 
+// The report sits right under the switch rather than below the screen: the switch is the cause and this
+// is the effect, and a reader who had to scroll between the two never connected them.
+//
+// Three colours for three answers, and they are a traffic light on purpose: everything understood,
+// a type the server had an equivalent for, a hole. A fallback drawn is the protocol doing its job, and
+// painting it the red of a hole would say the opposite of what the page is there to say. The scheme has
+// no green or amber of its own, so the two are the page's — they colour the page's verdict, never the
+// client's screen.
 @Composable
 internal fun DegradationLogPane(
     log: DegradationLog,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(
-            "What this client could not understand",
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.outline,
-        )
+    val lines = log.lines
+    val replaced =
+        lines.isNotEmpty() && lines.all { it.endsWith(KompotDegradationOutcome.SERVER_FALLBACK.name.lowercase()) }
+    val verdict =
+        when {
+            lines.isEmpty() -> {
+                UNDERSTOOD
+            }
 
-        Surface(
-            color =
-                if (log.lines.isEmpty()) {
-                    MaterialTheme.colorScheme.surfaceVariant
-                } else {
-                    MaterialTheme.colorScheme.errorContainer
-                },
-            contentColor =
-                if (log.lines.isEmpty()) {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                } else {
-                    MaterialTheme.colorScheme.onErrorContainer
-                },
-            shape = MaterialTheme.shapes.small,
-            modifier = Modifier.fillMaxWidth(),
+            replaced -> {
+                REPLACED
+            }
+
+            else -> {
+                Verdict(
+                    MaterialTheme.colorScheme.errorContainer,
+                    MaterialTheme.colorScheme.onErrorContainer,
+                    MaterialTheme.colorScheme.error,
+                )
+            }
+        }
+
+    Surface(
+        color = verdict.container,
+        contentColor = verdict.content,
+        shape = MaterialTheme.shapes.medium,
+        modifier = modifier,
+    ) {
+        Column(
+            Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
-                if (log.lines.isEmpty()) {
-                    Text(
-                        "Nothing — every type on the wire was known to it.",
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                } else {
-                    log.lines.forEach { line ->
-                        Text(line, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
-                    }
-                }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Dot(verdict.mark)
+                Text(
+                    when {
+                        lines.isEmpty() -> "Nothing to report — every type on the wire was known to it."
+                        replaced -> "The client drew the server's equivalent for a type it does not know:"
+                        else -> "The client reported what it could not draw:"
+                    },
+                    style = MaterialTheme.typography.labelLarge,
+                )
+            }
+            // The toolkit's own words, verbatim and in monospace: they are what a deployment greps its
+            // logs for, so the page shows them rather than a paraphrase.
+            lines.forEach { line ->
+                Text(
+                    line,
+                    style = MaterialTheme.typography.bodySmall,
+                    fontFamily = FontFamily.Monospace,
+                    modifier = Modifier.padding(start = 16.dp),
+                )
             }
         }
     }
 }
+
+private class Verdict(
+    val container: Color,
+    val content: Color,
+    val mark: Color,
+)
+
+private val UNDERSTOOD = Verdict(Color(0xFFDDF0DA), Color(0xFF12381A), Color(0xFF2E7D32))
+private val REPLACED = Verdict(Color(0xFFFFEFC4), Color(0xFF4A3500), Color(0xFFB98900))

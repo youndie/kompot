@@ -10,8 +10,13 @@ package io.github.youndie.kompot.playground
 // They live in these sources rather than being pulled from kompot-client-tck/corpus: that corpus holds
 // pairs of "input → observable outcome" for a CLIENT (§17), not bodies of screens, and mixing the two
 // is what the specification warns about in a paragraph of its own.
+//
+// A name and a sentence, and they do different jobs: the name is what a reader scans a list of nine
+// by, so it is two or three words; the sentence is what the body shows, and it stands under the name
+// rather than being the name — a list of nine sentences is a paragraph nobody reads.
 internal data class Example(
     val name: String,
+    val summary: String,
     val body: String,
 )
 
@@ -377,13 +382,13 @@ private val DISCLOSURE_BODY: String =
 
 internal val EXAMPLES: List<Example> =
     listOf(
-        Example("A component an older client cannot read", SAMPLE_BODY),
-        Example("A form: schema and screen in one body", FORM_BODY),
-        Example("A screen that names its update channel", LIVE_SCREEN_BODY),
-        Example("Layers: a badge and a caption over a picture", LAYERS_BODY),
-        Example("A rail of cards that scrolls sideways", RAIL_BODY),
-        Example("An answer in words: show_message", MESSAGES_BODY),
-        Example("Rules and room: divider and spacer", RULES_BODY),
-        Example("Over the screen: confirm and present", OVERLAYS_BODY),
-        Example("Tabs and sections that open, on the client", DISCLOSURE_BODY),
+        Example("Unknown component", "A component an older client cannot read", SAMPLE_BODY),
+        Example("Form", "Schema and screen in one body", FORM_BODY),
+        Example("Live screen", "A screen that names its update channel", LIVE_SCREEN_BODY),
+        Example("Layers", "A badge and a caption over a picture", LAYERS_BODY),
+        Example("Rail", "A row of cards that scrolls sideways", RAIL_BODY),
+        Example("Messages", "An answer in words: show_message", MESSAGES_BODY),
+        Example("Divider and spacer", "Rules and room between nodes", RULES_BODY),
+        Example("Overlays", "Over the screen: confirm and present", OVERLAYS_BODY),
+        Example("Tabs and sections", "Switched and opened on the client", DISCLOSURE_BODY),
     )
