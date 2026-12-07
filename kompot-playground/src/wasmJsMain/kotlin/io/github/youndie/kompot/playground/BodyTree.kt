@@ -2,7 +2,9 @@ package io.github.youndie.kompot.playground
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -11,8 +13,17 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -88,50 +99,90 @@ internal fun BodyTree(
     modifier: Modifier = Modifier,
 ) {
     val nodes = remember(body) { bodyNodes(body) }
+    val colors = MaterialTheme.colorScheme
 
-    Column(modifier.verticalScroll(rememberScrollState())) {
+    Column(modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(1.dp)) {
         nodes.forEach { node ->
             val unfamiliar = node.type in unknownTypes
             val selected = node.id != null && node.id == selectedId
 
-            Text(
-                text = label(node, unfamiliar),
-                style = MaterialTheme.typography.bodySmall,
-                fontFamily = FontFamily.Monospace,
-                color =
-                    when {
-                        unfamiliar -> MaterialTheme.colorScheme.error
-                        else -> MaterialTheme.colorScheme.onSurface
-                    },
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .background(
-                            if (selected) {
-                                MaterialTheme.colorScheme.secondaryContainer
-                            } else {
-                                MaterialTheme.colorScheme.surface
-                            },
-                        )
-                        // A second click on the selected node clears the selection: the outline in the
-                        // render is a tool, and a tool you cannot put down is a mode.
-                        .clickable { onSelect(node.id.takeIf { !selected }) }
-                        .padding(start = (node.depth * 12).dp, top = 2.dp, bottom = 2.dp, end = 4.dp),
-            )
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(MaterialTheme.shapes.small)
+                    .background(if (selected) colors.secondaryContainer else colors.surface)
+                    // A second click on the selected node clears the selection: the outline in the
+                    // render is a tool, and a tool you cannot put down is a mode.
+                    .clickable { onSelect(node.id.takeIf { !selected }) }
+                    .padding(start = 8.dp + (node.depth * 16).dp, top = 3.dp, bottom = 3.dp, end = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text =
+                        label(
+                            node,
+                            unfamiliar,
+                            colors.primary,
+                            colors.error,
+                            colors.outline,
+                            colors.onSurfaceVariant,
+                        ),
+                    style = MaterialTheme.typography.bodySmall,
+                    fontFamily = FontFamily.Monospace,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                // The mark says the CLIENT did not understand this type — taken from what the sink
+                // reported rather than guessed from the profile, so the tree and the log cannot
+                // disagree. In words, because a colour alone is a mark half the readers cannot see.
+                if (unfamiliar) {
+                    Text(
+                        "not understood",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.onErrorContainer,
+                        modifier =
+                            Modifier
+                                .background(colors.errorContainer, MaterialTheme.shapes.extraSmall)
+                                .padding(horizontal = 6.dp, vertical = 1.dp),
+                    )
+                }
+            }
         }
     }
 }
 
 // The node, in the reader's vocabulary: the wire type, the id that addresses it, and the first words
-// it carries. The mark says the CLIENT did not understand this type — taken from what the sink
-// reported rather than guessed from the profile, so the tree and the log cannot disagree.
+// it carries — each in its own colour, so that a column of them reads as three columns.
 private fun label(
     node: BodyNode,
     unfamiliar: Boolean,
-): String {
-    val head = node.type + (node.id?.let { "#$it" } ?: "")
-    val tail = node.words?.let { "  \"" + it.take(28) + (if (it.length > 28) "…" else "") + "\"" }.orEmpty()
-    return (if (unfamiliar) "!  " else "   ") + head + tail
-}
+    type: Color,
+    unknown: Color,
+    id: Color,
+    words: Color,
+): AnnotatedString =
+    buildAnnotatedString {
+        withStyle(SpanStyle(color = if (unfamiliar) unknown else type, fontWeight = FontWeight.SemiBold)) {
+            append(node.type)
+        }
+        node.id?.let { withStyle(SpanStyle(color = id)) { append("  #$it") } }
+        node.words?.let {
+            withStyle(SpanStyle(color = words)) {
+                append(
+                    "  \"" + it.take(40) + (
+                        if (it.length >
+                            40
+                        ) {
+                            "…"
+                        } else {
+                            ""
+                        }
+                    ) + "\"",
+                )
+            }
+        }
+    }
 
 private val WORD_KEYS = listOf("text", "title", "label")

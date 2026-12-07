@@ -1,14 +1,33 @@
 package io.github.youndie.kompot.playground
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.youndie.kompot.KompotComponent
 import io.github.youndie.kompot.KompotRegistry
@@ -44,25 +63,29 @@ public enum class ClientMode(
     public val explanation: String,
 ) {
     // Today's client: every word of the body is in its vocabulary, and it can draw every one.
+    //
+    // The titles are two words at most: they sit side by side in one segmented row, and four sentences
+    // in a row wrapped into the same wall the examples did. What the state MEANS is the explanation.
     CURRENT(
-        "Today's client",
-        "Its serializers module knows every type in the body and its registry has a renderer for each.",
+        "Up to date",
+        "Today's client: its serializers module knows every type in the body and its registry has a renderer " +
+            "for each.",
     ),
 
     // Released before the chosen word existed. It cannot decode the type, so the node becomes
     // UnknownComponent — and with nothing to put there, nothing is drawn. The screen survives; the
     // node does not. This is the state the whole protocol is arranged around.
     OLDER(
-        "A client released earlier",
-        "Its serializers module has never heard of the chosen type. The node decodes to UnknownComponent; " +
-            "unless the body names an equivalent, nothing is drawn in its place, and the rest of the screen is untouched.",
+        "Older",
+        "A client released before the chosen type existed. The node decodes to UnknownComponent; unless the body " +
+            "names an equivalent, nothing is drawn in its place, and the rest of the screen is untouched.",
     ),
 
     // The same old client, and a server that named a stand-in.
     OLDER_WITH_FALLBACK(
-        "The same client, server named an equivalent",
-        "The body now carries a fallback — an ordinary component the server chose. The old client cannot " +
-            "read the chosen type and draws that instead.",
+        "Older + fallback",
+        "The same old client, and a server that named an equivalent: the body now carries a fallback — an " +
+            "ordinary component the server chose — and the client draws that instead.",
     ),
 
     // A DIFFERENT hole, and the reason the page shows four states rather than three: here the type
@@ -70,9 +93,9 @@ public enum class ClientMode(
     // plug-in, not a client older than the server, and the toolkit tells them apart — this one gets a
     // visible placeholder, the one above gets silence.
     MISSING_RENDERER(
-        "A build without the renderer",
-        "It understands the chosen type and cannot draw it: a different hole, with a visible placeholder and a " +
-            "different name in the log.",
+        "No renderer",
+        "A build without the plug-in: it understands the chosen type and cannot draw it — a different hole, " +
+            "with a visible placeholder and a different name in the report.",
     ),
     ;
 
@@ -207,6 +230,9 @@ private abstract class Collecting : SerializersModuleCollector {
     ) = Unit
 }
 
+// The two knobs of the client, and the order is the order of the question: WHICH client, then which
+// word it lacks. The second knob is greyed out rather than hidden for today's client — it lacks nothing,
+// and a control that vanished and came back would move the screen under the reader's pointer.
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ClientSwitch(
@@ -216,35 +242,57 @@ internal fun ClientSwitch(
     onWordChange: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ClientMode.entries.forEach { candidate ->
-                FilterChip(
-                    selected = candidate == client.mode,
-                    onClick = { onModeChange(candidate) },
-                    label = { Text(candidate.title) },
-                )
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            // A segmented row reads as "one of these", which is exactly the claim; below this width four
+            // segments squeeze their titles onto two lines, and chips that wrap read better than that.
+            if (maxWidth >= SEGMENTED_MIN_WIDTH) {
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                    ClientMode.entries.forEachIndexed { index, candidate ->
+                        SegmentedButton(
+                            selected = candidate == client.mode,
+                            onClick = { onModeChange(candidate) },
+                            shape = SegmentedButtonDefaults.itemShape(index, ClientMode.entries.size),
+                            icon = {},
+                            label = { Text(candidate.title, maxLines = 1) },
+                        )
+                    }
+                }
+            } else {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ClientMode.entries.forEach { candidate ->
+                        FilterChip(
+                            selected = candidate == client.mode,
+                            onClick = { onModeChange(candidate) },
+                            label = { Text(candidate.title) },
+                        )
+                    }
+                }
             }
         }
 
         // The word the other clients lack, chosen among the ones the body actually sends: a type that
         // is not in the body would make every state look the same and prove nothing.
-        Text(
-            "The type it does not know",
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.outline,
-        )
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            words.forEach { word ->
-                FilterChip(
-                    selected = word == client.unfamiliar,
-                    onClick = { onWordChange(word) },
-                    label = { Text(word) },
-                )
-            }
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "Type it lacks",
+                style = MaterialTheme.typography.labelLarge,
+                color =
+                    if (client.mode == ClientMode.CURRENT) {
+                        MaterialTheme.colorScheme.outline
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    },
+            )
+            WordMenu(
+                current = client.unfamiliar,
+                words = words,
+                enabled = client.mode != ClientMode.CURRENT,
+                onPick = onWordChange,
+            )
         }
 
-        // The sentence matters as much as the chip: "nothing is drawn" looks like a bug until somebody
+        // The sentence matters as much as the switch: "nothing is drawn" looks like a bug until somebody
         // says it is the protocol working.
         Text(
             client.mode.explanation,
@@ -253,3 +301,42 @@ internal fun ClientSwitch(
         )
     }
 }
+
+@Composable
+private fun WordMenu(
+    current: String,
+    words: List<String>,
+    enabled: Boolean,
+    onPick: (String) -> Unit,
+) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        OutlinedButton(
+            onClick = { open = true },
+            enabled = enabled,
+            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+        ) {
+            Text(current, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodyMedium)
+            Chevron(Modifier.padding(start = 10.dp))
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            words.forEach { word ->
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            word,
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = if (word == current) FontWeight.Bold else FontWeight.Normal,
+                        )
+                    },
+                    onClick = {
+                        open = false
+                        onPick(word)
+                    },
+                )
+            }
+        }
+    }
+}
+
+private val SEGMENTED_MIN_WIDTH = 440.dp
