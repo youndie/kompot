@@ -395,10 +395,10 @@ public class KompotSchemaGenerator(
 // Collects the polymorphic registrations of a SerializersModule. defaultSerializer and
 // defaultDeserializer are ignored deliberately: UnknownComponent/UnknownAction are a client-side
 // fallback, never a server's answer, and therefore not part of the wire schema.
-@OptIn(ExperimentalSerializationApi::class)
 // Internal: the generator's own way of asking a SerializersModule what is registered in it. It was
 // never part of what this module offers — a consumer assembles a spec from modules and reads the
 // schemas, and how the registrations are collected is not their business.
+@OptIn(ExperimentalSerializationApi::class)
 internal class PolymorphicDump : SerializersModuleCollector {
     data class Entry(
         val hierarchy: String,
