@@ -29,13 +29,13 @@ public data class TextFieldDefinition(
     override val initialValue: @Polymorphic FieldValue? = null,
 ) : FormFieldDefinition
 
-@Serializable
-@SerialName("amount_field")
 // There is deliberately no currency on the field definition. There used to be one, defaulting to a
 // particular application's currency, and nothing read it: renderers take the currency from the value
 // itself (AmountValue.currency) or from the UI component (amount_input.currencySuffix). Checked
 // across every consumer — Compose, SwiftUI, the reference corpus — a third home for the same fact
 // only let you set it and see no effect.
+@Serializable
+@SerialName("amount_field")
 public data class AmountFieldDefinition(
     override val fieldId: String,
     override val rules: List<@Polymorphic ValidationRule>,

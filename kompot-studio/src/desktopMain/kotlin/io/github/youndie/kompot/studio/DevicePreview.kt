@@ -11,8 +11,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -76,6 +78,11 @@ internal fun DeviceFrame(
     onScale: (Float) -> Unit = {},
     content: @Composable () -> Unit,
 ) {
+    // One slot for both layouts: switching between the window preset and a device frame moves the
+    // screen rather than composing it afresh, so what somebody typed into it survives the switch.
+    val currentContent by rememberUpdatedState(content)
+    val screen = remember { movableContentOf { currentContent() } }
+
     if (preset.isWindow) {
         // The window preset fills the pane, so "the size" is the pane's own, and zooming it means
         // laying the screen out smaller and drawing it larger.
@@ -90,7 +97,7 @@ internal fun DeviceFrame(
                     scaleX = scale
                     scaleY = scale
                 },
-            ) { content() }
+            ) { screen() }
         }
         return
     }
@@ -167,7 +174,7 @@ internal fun DeviceFrame(
                             // reads on both grounds needs no theme to be told which one it is on.
                             .border(1.dp, Color(0x33808080), RoundedCornerShape(12.dp))
                             .clip(RoundedCornerShape(12.dp)),
-                    ) { content() }
+                    ) { screen() }
                 }
             }
         }

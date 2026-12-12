@@ -89,7 +89,8 @@ internal fun ScreenTreePane(
         items(rows, key = { it.node.path }) { row ->
             TreeRow(
                 row = row,
-                open = open,
+                expanded = open[row.node.path] == true,
+                onToggle = { open[row.node.path] = open[row.node.path] != true },
                 selected = row.node.path == selectedPath,
                 mark = marks[row.node.path],
                 hover = hover,
@@ -126,7 +127,8 @@ private fun flatten(
 @Composable
 private fun TreeRow(
     row: TreeRow,
-    open: MutableMap<String, Boolean>,
+    expanded: Boolean,
+    onToggle: () -> Unit,
     selected: Boolean,
     mark: Severity?,
     hover: Hover?,
@@ -179,11 +181,10 @@ private fun TreeRow(
                 .spacedBy(6.dp),
     ) {
         if (node.children.isNotEmpty()) {
-            val expanded = open[node.path] == true
             Icon(
                 if (expanded) StudioIcon.CHEVRON_DOWN else StudioIcon.CHEVRON_RIGHT,
                 colors.dim,
-                Modifier.focusProperties { canFocus = false }.clickable { open[node.path] = !expanded },
+                Modifier.focusProperties { canFocus = false }.clickable(onClick = onToggle),
             )
         } else {
             Spacer(Modifier.width(16.dp))

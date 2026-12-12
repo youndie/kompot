@@ -22,7 +22,6 @@ kotlin {
         // runs on a platform is the same silence as a suite that does not exist.
         withHostTest {}
     }
-    iosX64()
     iosArm64()
     iosSimulatorArm64()
     wasmJs { browser() }
