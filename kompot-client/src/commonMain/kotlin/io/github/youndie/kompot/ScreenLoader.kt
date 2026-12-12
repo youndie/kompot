@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import kotlin.coroutines.cancellation.CancellationException
 
@@ -102,6 +103,9 @@ public fun KompotScreenLoader(
 ) {
     var attempt by remember(key) { mutableIntStateOf(0) }
     val request = Request(key, screenKey)
+    // A new lambda for the same key is not a new load: the effect is keyed on [key], and a load it
+    // starts (or a retry) calls whichever [load] is current.
+    val currentLoad by rememberUpdatedState(load)
 
     LaunchedEffect(key, screenKey, attempt, state) {
         // Another screen: what is drawn is not this one, so there is nothing to keep.
@@ -109,7 +113,7 @@ public fun KompotScreenLoader(
         state.failure = null
         state.isLoading = true
         try {
-            val next = load()
+            val next = currentLoad()
             state.screen = next
             state.screenOf = screenKey
             state.arrivals++

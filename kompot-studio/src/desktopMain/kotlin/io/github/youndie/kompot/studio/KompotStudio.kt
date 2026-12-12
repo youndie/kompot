@@ -39,6 +39,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -1024,11 +1025,12 @@ private fun SelectedBody(
     if (selected == null) return ""
 
     val state by opened[selected.source].session.body(selected.ref).collectAsState()
+    val currentOnLoaded by rememberUpdatedState(onLoaded)
 
     LaunchedEffect(selected, state.revisions) {
         state.text?.let {
             bodyState.setTextAndPlaceCursorAtEnd(it)
-            onLoaded(it)
+            currentOnLoaded(it)
         }
     }
 
@@ -2140,8 +2142,11 @@ private fun InstallPinch(
     window: ComposeWindow,
     onMagnify: (Double) -> Unit,
 ) {
+    // The listener is installed once per window and outlives recompositions: it calls whatever
+    // onMagnify is current, not the one the window was first composed with.
+    val currentOnMagnify by rememberUpdatedState(onMagnify)
     LaunchedEffect(window) {
-        val installed = installMagnification(window.rootPane, onMagnify)
+        val installed = installMagnification(window.rootPane) { currentOnMagnify(it) }
         println(
             "kompot studio: trackpad pinch " +
                 if (installed) {
