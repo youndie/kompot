@@ -86,7 +86,9 @@ public class ClientCorpusRunner(
         }
 
         runCatching {
-            drawn.getOrThrow()
+            // A screen that threw is the case's failure, reported below with everything else that threw.
+            val screenFailure = drawn.exceptionOrNull()
+            if (screenFailure != null) throw screenFailure
             case.form?.let { client.load(it) }
             case.steps.forEach { step ->
                 when (step) {

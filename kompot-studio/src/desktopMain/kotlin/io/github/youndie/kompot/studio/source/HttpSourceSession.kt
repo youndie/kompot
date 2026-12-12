@@ -72,7 +72,8 @@ internal class HttpSourceSession(
 
     override fun body(ref: ScreenRef): StateFlow<BodyState> {
         val state = bodies.getOrPut(ref.id) { MutableStateFlow(BodyState()) }
-        jobs.getOrPut(ref.id) { scope.launch { poll(ref, state) } }
+        // One poller per screen, started the first time anybody asks for its body.
+        if (ref.id !in jobs) jobs[ref.id] = scope.launch { poll(ref, state) }
         return state.asStateFlow()
     }
 
