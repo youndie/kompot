@@ -4,6 +4,23 @@ enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 
 pluginManagement {
     repositories {
+        // First, and filtered: an error from any repository in front of it (Central answers GitHub
+        // runners 429) fails the plugin lookup as "was not found", with no status code, though the
+        // plugin is right here. See sborka's docs/migration.md.
+        // Where the build conventions come from. Written out by hand, and it has to be:
+        // `pluginManagement` is evaluated before any settings plugin is applied — including the
+        // sborka one, which is fetched through it.
+        maven("https://reposilite.kotlin.website/snapshots") {
+            name = "wip-snapshots"
+            // Both groups. The portfolio moved to `io.github.youndie` and sborka is already there —
+            // the plugin marker and the jar behind it are under the new one. The old group is still
+            // needed for the libraries published before the move: those files did not go anywhere
+            // and still resolve under the name they went up with.
+            content {
+                includeGroupByRegex("io\\.github\\.youndie.*")
+                includeGroupByRegex("ru\\.workinprogress.*")
+            }
+        }
         mavenCentral()
         gradlePluginPortal()
         // The Android Gradle plugin is published here and nowhere else. Filtered like every
@@ -18,20 +35,6 @@ pluginManagement {
                 includeGroupAndSubgroups("com.android")
                 includeGroupAndSubgroups("androidx")
                 includeGroupAndSubgroups("com.google")
-            }
-        }
-        // Where the build conventions come from. Written out by hand, and it has to be:
-        // `pluginManagement` is evaluated before any settings plugin is applied — including the
-        // sborka one, which is fetched through it.
-        maven("https://reposilite.kotlin.website/snapshots") {
-            name = "wip-snapshots"
-            // Both groups. The portfolio moved to `io.github.youndie` and sborka is already there —
-            // the plugin marker and the jar behind it are under the new one. The old group is still
-            // needed for the libraries published before the move: those files did not go anywhere
-            // and still resolve under the name they went up with.
-            content {
-                includeGroupByRegex("io\\.github\\.youndie.*")
-                includeGroupByRegex("ru\\.workinprogress.*")
             }
         }
     }
