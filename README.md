@@ -231,6 +231,17 @@ install one through Xcode, or skip them:
 ./gradlew build -x iosSimulatorArm64Test -x iosX64Test
 ```
 
+Mutation testing runs through sborka's convention (kaputt) on the modules without Compose. Nothing is
+instrumented until the task is named; then only the lines changed since `origin/main` are mutated:
+
+```bash
+./gradlew :form-core:mutationTest -Pmutation.targets=jvm
+```
+
+For the whole module rather than the change, pass the empty tree as the base:
+`-Pmutation.since=4b825dc642cb6eb9a060e54bf8d69288fbee4904`. The report is
+`<module>/build/reports/mutation-test/`; the first run's survivors are [B-85](docs/backlog/B-85-mutation-survivors.md).
+
 ### 📄 License
 
 MIT.

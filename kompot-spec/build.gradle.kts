@@ -3,6 +3,9 @@ plugins {
     kotlin("plugin.serialization")
     id("io.github.youndie.sborka.jvm")
     id("io.github.youndie.sborka.lint")
+    // Mutation testing (kaputt, through sborka): nothing is instrumented until `mutationTest` is named;
+    // then the lines changed since origin/main are.
+    id("io.github.youndie.sborka.mutation")
     alias(libs.plugins.dokka)
     id("io.github.youndie.sborka.publish")
 }
